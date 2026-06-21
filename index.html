@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#20a56b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Habits">
+  <meta name="description" content="A daily habit tracker with yearly analytics and streak progress.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>Daily Habit Tracker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212b;
+      --muted: #66717e;
+      --line: #d8e0e8;
+      --panel: #ffffff;
+      --soft: #f4f7fa;
+      --green: #20a56b;
+      --green-dark: #12754c;
+      --blue: #2d6cdf;
+      --red: #d94848;
+      --amber: #f2b84b;
+      --violet: #7c5cff;
+      --shadow: 0 20px 55px rgba(34, 48, 65, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(45, 108, 223, 0.12), transparent 34%),
+        linear-gradient(315deg, rgba(32, 165, 107, 0.16), transparent 38%),
+        #eef4f7;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: max(32px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 4rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .title-block p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 620px;
+    }
+
+    .date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 10px 14px;
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(216, 224, 232, 0.9);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      min-height: 110px;
+      padding: 18px;
+      background: var(--panel);
+    }
+
+    .metric span,
+    .section-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 2.15rem;
+      line-height: 1;
+    }
+
+    .metric small {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .progress-wrap {
+      height: 10px;
+      border-radius: 999px;
+      background: #dfe7ee;
+      overflow: hidden;
+      margin-top: 18px;
+    }
+
+    .progress {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--green), var(--amber));
+      transition: width 220ms ease;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    .streak-spotlight {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .streak-ring {
+      width: 210px;
+      height: 210px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) 0deg, var(--green) 0deg, #e1e9ef 0deg);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 1px rgba(23, 33, 43, 0.05);
+    }
+
+    .streak-ring-inner {
+      width: 158px;
+      height: 158px;
+      border-radius: 50%;
+      background: white;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1px solid var(--line);
+    }
+
+    .streak-ring-inner strong {
+      display: block;
+      font-size: 3.25rem;
+      line-height: 0.95;
+    }
+
+    .streak-ring-inner span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: 0.76rem;
+    }
+
+    .streak-details {
+      display: grid;
+      align-content: center;
+      gap: 16px;
+    }
+
+    .streak-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .streak-head h2 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .streak-head p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .streak-badges {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .streak-badge {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+      padding: 12px;
+      min-height: 78px;
+    }
+
+    .streak-badge span {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .streak-badge strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+
+    .streak-path {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(26px, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+
+    .streak-day {
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 900;
+    }
+
+    .streak-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #dfe7ee;
+      background: #f4f7fa;
+      box-shadow: 0 8px 18px rgba(34, 48, 65, 0.08);
+    }
+
+    .streak-dot.partial {
+      border-color: rgba(242, 184, 75, 0.95);
+      background: #fff3d7;
+    }
+
+    .streak-dot.complete {
+      border-color: var(--green);
+      background: var(--green);
+    }
+
+    .streak-dot.today {
+      outline: 3px solid rgba(45, 108, 223, 0.18);
+      outline-offset: 2px;
+    }
+
+    .habits {
+      padding: 8px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .panel-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .habit-list,
+    .selected-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .habit {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 76px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .habit.done {
+      border-color: rgba(32, 165, 107, 0.38);
+      background: #f3fbf7;
+    }
+
+    .check {
+      width: 48px;
+      height: 48px;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      background: var(--soft);
+      color: transparent;
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      transition: 160ms ease;
+    }
+
+    .habit.done .check {
+      border-color: var(--green);
+      background: var(--green);
+      color: white;
+    }
+
+    .habit-info {
+      min-width: 0;
+    }
+
+    .habit-info h2 {
+      margin: 0;
+      font-size: 1.03rem;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .habit-info p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      overflow-wrap: anywhere;
+    }
+
+    .habit-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    .icon-btn:hover {
+      border-color: #aeb9c5;
+      color: var(--ink);
+    }
+
+    .icon-btn.delete:hover {
+      border-color: rgba(217, 72, 72, 0.35);
+      color: var(--red);
+      background: #fff5f5;
+    }
+
+    .side {
+      padding: 18px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .side h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    .form {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
+      padding: 12px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(45, 108, 223, 0.12);
+    }
+
+    .primary,
+    .secondary {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 8px;
+      font-weight: 900;
+    }
+
+    .primary {
+      border: 0;
+      background: var(--green);
+      color: white;
+    }
+
+    .primary:hover {
+      background: var(--green-dark);
+    }
+
+    .secondary {
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+    }
+
+    .secondary:hover {
+      border-color: #aeb9c5;
+    }
+
+    .suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .chip {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f9fbfc;
+      color: var(--ink);
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .chip:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .dashboard {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .tool-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .year-select {
+      min-width: 120px;
+      padding: 10px 12px;
+      font-weight: 800;
+    }
+
+    .analytics-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mini-card {
+      min-height: 94px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+      padding: 14px;
+    }
+
+    .mini-card strong {
+      display: block;
+      margin-top: 7px;
+      font-size: 1.75rem;
+      line-height: 1;
+    }
+
+    .mini-card small {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .chart-panel,
+    .year-panel,
+    .selected-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 16px;
+    }
+
+    .chart-panel {
+      margin-bottom: 16px;
+    }
+
+    .month-chart {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(22px, 1fr));
+      gap: 8px;
+      align-items: end;
+      height: 170px;
+      padding-top: 18px;
+    }
+
+    .month-bar-wrap {
+      display: grid;
+      gap: 8px;
+      align-items: end;
+      height: 100%;
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .month-bar {
+      min-height: 4px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, var(--blue), var(--green));
+    }
+
+    .calendar-shell {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .calendar-months {
+      display: grid;
+      grid-template-columns: repeat(53, 14px);
+      gap: 4px;
+      min-width: 950px;
+      margin-left: 32px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .year-calendar {
+      display: grid;
+      grid-template-columns: 24px repeat(53, 14px);
+      grid-template-rows: repeat(7, 14px);
+      grid-auto-flow: column;
+      gap: 4px;
+      min-width: 982px;
+    }
+
+    .weekday-label {
+      color: var(--muted);
+      font-size: 0.67rem;
+      font-weight: 800;
+      align-self: center;
+    }
+
+    .day-cell {
+      width: 14px;
+      height: 14px;
+      border: 0;
+      border-radius: 3px;
+      background: #e7edf2;
+      padding: 0;
+    }
+
+    .day-cell.future {
+      opacity: 0.42;
+    }
+
+    .day-cell.selected {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .day-cell.today {
+      box-shadow: 0 0 0 2px rgba(45, 108, 223, 0.35);
+    }
+
+    .level-0 {
+      background: #e7edf2;
+    }
+
+    .level-1 {
+      background: #c7e7d6;
+    }
+
+    .level-2 {
+      background: #89d4ae;
+    }
+
+    .level-3 {
+      background: #45b87e;
+    }
+
+    .level-4 {
+      background: #168754;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .legend-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+
+    .selected-panel h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .selected-panel p {
+      margin: 6px 0 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .selected-list .habit {
+      grid-template-columns: 44px 1fr;
+      min-height: 66px;
+    }
+
+    .selected-list .check {
+      width: 40px;
+      height: 40px;
+      font-size: 1.2rem;
+    }
+
+    .empty {
+      padding: 44px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty strong {
+      display: block;
+      color: var(--ink);
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .summary,
+      .analytics-cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .streak-spotlight {
+        grid-template-columns: 1fr;
+      }
+
+      .streak-head {
+        flex-direction: column;
+      }
+
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        width: min(100% - 20px, 680px);
+        padding: 20px 0;
+      }
+
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        align-items: start;
+      }
+
+      .date-pill {
+        width: fit-content;
+      }
+
+      .side {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .summary,
+      .analytics-cards,
+      .streak-badges {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .habit {
+        grid-template-columns: 46px 1fr;
+      }
+
+      .check {
+        width: 44px;
+        height: 44px;
+      }
+
+      .habit-actions {
+        grid-column: 2;
+        justify-content: flex-start;
+      }
+
+      .suggestions {
+        grid-template-columns: 1fr;
+      }
+
+      .month-chart {
+        gap: 5px;
+      }
+
+      .streak-spotlight {
+        padding: 14px;
+      }
+
+      .streak-ring {
+        width: 180px;
+        height: 180px;
+      }
+
+      .streak-ring-inner {
+        width: 136px;
+        height: 136px;
+      }
+
+      .streak-ring-inner strong {
+        font-size: 2.75rem;
+      }
+
+      .streak-path {
+        grid-template-columns: repeat(7, minmax(28px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>Daily Habit Tracker</h1>
+        <p>Track today and review your full-year consistency across every habit.</p>
+      </div>
+      <div class="date-pill" id="todayLabel">Today</div>
+    </header>
+
+    <section class="summary panel" aria-label="Daily summary">
+      <div class="metric">
+        <span>Done today</span>
+        <strong id="doneCount">0</strong>
+        <small id="todaySubtext">0 habits remaining</small>
+      </div>
+      <div class="metric">
+        <span>Total habits</span>
+        <strong id="totalCount">0</strong>
+        <small>Active habits</small>
+      </div>
+      <div class="metric">
+        <span>Today progress</span>
+        <strong id="progressCount">0%</strong>
+        <div class="progress-wrap" aria-hidden="true">
+          <div class="progress" id="progressBar"></div>
+        </div>
+      </div>
+      <div class="metric">
+        <span>Current streak</span>
+        <strong id="dailyStreak">0</strong>
+        <small>Full-completion days</small>
+      </div>
+    </section>
+
+    <section class="panel streak-spotlight" aria-label="Daily streak progress">
+      <div class="streak-ring" id="streakRing">
+        <div class="streak-ring-inner">
+          <div>
+            <strong id="streakHeroCount">0</strong>
+            <span>Day streak</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="streak-details">
+        <div class="streak-head">
+          <div>
+            <span class="section-label">Daily streak</span>
+            <h2 id="streakHeadline">Build your chain</h2>
+            <p id="streakMessage">Complete every active habit today to start your streak.</p>
+          </div>
+        </div>
+
+        <div class="streak-badges">
+          <div class="streak-badge">
+            <span>Best streak</span>
+            <strong id="bestStreak">0</strong>
+          </div>
+          <div class="streak-badge">
+            <span>Next target</span>
+            <strong id="nextMilestone">3</strong>
+          </div>
+          <div class="streak-badge">
+            <span>To go</span>
+            <strong id="daysToMilestone">3</strong>
+          </div>
+        </div>
+
+        <div class="streak-path" id="streakPath" aria-label="Recent streak path"></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="panel habits" aria-label="Habit checklist">
+        <div class="panel-header">
+          <div>
+            <h2>Today's checklist</h2>
+          <p>Your active habits for the current day.</p>
+          </div>
+        </div>
+        <div class="habit-list" id="habitList"></div>
+      </section>
+
+      <aside class="panel side">
+        <h2>Add a habit</h2>
+        <form class="form" id="habitForm">
+          <label>
+            Habit name
+            <input id="habitName" type="text" placeholder="Drink 3 litres of water" maxlength="60" required>
+          </label>
+          <label>
+            Category
+            <select id="habitCategory">
+              <option>Health</option>
+              <option>Food</option>
+              <option>Fitness</option>
+              <option>Mind</option>
+              <option>Work</option>
+              <option>Personal</option>
+            </select>
+          </label>
+          <button class="primary" type="submit">Add Habit</button>
+          <button class="secondary" type="button" id="resetDay">Reset Today</button>
+        </form>
+
+        <div class="suggestions" aria-label="Quick add habits">
+          <button class="chip" type="button" data-name="Drink water" data-category="Health">Water</button>
+          <button class="chip" type="button" data-name="Eat eggs" data-category="Food">Eggs</button>
+          <button class="chip" type="button" data-name="Walk 30 minutes" data-category="Fitness">Walk</button>
+          <button class="chip" type="button" data-name="Read 10 pages" data-category="Mind">Read</button>
+          <button class="chip" type="button" data-name="Sleep before 11 PM" data-category="Health">Sleep</button>
+          <button class="chip" type="button" data-name="No junk food" data-category="Food">No junk</button>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel dashboard" aria-label="Year dashboard">
+      <div class="panel-header">
+        <div>
+          <h2>Year dashboard</h2>
+          <p>Yearly performance across all habits.</p>
+        </div>
+        <div class="tool-row">
+          <select class="year-select" id="yearSelect" aria-label="Select year"></select>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div>
+          <div class="analytics-cards">
+            <div class="mini-card">
+              <span class="section-label">Year completion</span>
+              <strong id="yearCompletion">0%</strong>
+              <small id="yearCompletionSubtext">Across all available days</small>
+            </div>
+            <div class="mini-card">
+              <span class="section-label">Check-ins</span>
+              <strong id="yearCheckins">0</strong>
+              <small id="yearCheckinsSubtext">Completed habit actions</small>
+            </div>
+            <div class="mini-card">
+              <span class="section-label">Perfect days</span>
+              <strong id="perfectDays">0</strong>
+              <small>All habits completed</small>
+            </div>
+            <div class="mini-card">
+              <span class="section-label">Best month</span>
+              <strong id="bestMonth">--</strong>
+              <small id="bestMonthSubtext">No data yet</small>
+            </div>
+          </div>
+
+          <div class="chart-panel">
+            <span class="section-label">Monthly completion</span>
+            <div class="month-chart" id="monthChart"></div>
+          </div>
+
+          <div class="year-panel">
+            <span class="section-label">Full-year activity</span>
+            <div class="calendar-shell">
+              <div class="calendar-months" id="calendarMonths"></div>
+              <div class="year-calendar" id="yearCalendar"></div>
+            </div>
+            <div class="legend">
+              <span>Less</span>
+              <span class="legend-box level-0"></span>
+              <span class="legend-box level-1"></span>
+              <span class="legend-box level-2"></span>
+              <span class="legend-box level-3"></span>
+              <span class="legend-box level-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="selected-panel">
+          <h3 id="selectedDateTitle">Selected date</h3>
+          <p id="selectedDateSummary">Selected day overview.</p>
+          <div class="selected-list" id="selectedHabitList"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "daily-habit-tracker-v2";
+    const LEGACY_STORAGE_KEY = "daily-habit-tracker-v1";
+    const todayKey = getLocalDateKey();
+    const today = parseDateKey(todayKey);
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    const defaultHabits = [
+      { id: makeId(), name: "Drink water", category: "Health", completions: {} },
+      { id: makeId(), name: "Eat eggs", category: "Food", completions: {} },
+      { id: makeId(), name: "Walk 30 minutes", category: "Fitness", completions: {} },
+      { id: makeId(), name: "Read 10 pages", category: "Mind", completions: {} }
+    ];
+
+    const state = {
+      habits: loadHabits(),
+      selectedYear: today.getFullYear(),
+      selectedDateKey: todayKey
+    };
+
+    const habitList = document.querySelector("#habitList");
+    const selectedHabitList = document.querySelector("#selectedHabitList");
+    const habitForm = document.querySelector("#habitForm");
+    const habitName = document.querySelector("#habitName");
+    const habitCategory = document.querySelector("#habitCategory");
+    const doneCount = document.querySelector("#doneCount");
+    const totalCount = document.querySelector("#totalCount");
+    const progressCount = document.querySelector("#progressCount");
+    const progressBar = document.querySelector("#progressBar");
+    const todaySubtext = document.querySelector("#todaySubtext");
+    const dailyStreak = document.querySelector("#dailyStreak");
+    const streakRing = document.querySelector("#streakRing");
+    const streakHeroCount = document.querySelector("#streakHeroCount");
+    const streakHeadline = document.querySelector("#streakHeadline");
+    const streakMessage = document.querySelector("#streakMessage");
+    const bestStreak = document.querySelector("#bestStreak");
+    const nextMilestone = document.querySelector("#nextMilestone");
+    const daysToMilestone = document.querySelector("#daysToMilestone");
+    const streakPath = document.querySelector("#streakPath");
+    const todayLabel = document.querySelector("#todayLabel");
+    const yearSelect = document.querySelector("#yearSelect");
+    const yearCompletion = document.querySelector("#yearCompletion");
+    const yearCompletionSubtext = document.querySelector("#yearCompletionSubtext");
+    const yearCheckins = document.querySelector("#yearCheckins");
+    const yearCheckinsSubtext = document.querySelector("#yearCheckinsSubtext");
+    const perfectDays = document.querySelector("#perfectDays");
+    const bestMonth = document.querySelector("#bestMonth");
+    const bestMonthSubtext = document.querySelector("#bestMonthSubtext");
+    const monthChart = document.querySelector("#monthChart");
+    const yearCalendar = document.querySelector("#yearCalendar");
+    const calendarMonths = document.querySelector("#calendarMonths");
+    const selectedDateTitle = document.querySelector("#selectedDateTitle");
+    const selectedDateSummary = document.querySelector("#selectedDateSummary");
+
+    todayLabel.textContent = new Intl.DateTimeFormat("en-IN", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    }).format(new Date());
+
+    function getLocalDateKey(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseDateKey(key) {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function addDays(date, amount) {
+      const copy = new Date(date);
+      copy.setDate(copy.getDate() + amount);
+      return copy;
+    }
+
+    function daysInYear(year) {
+      return Math.round((new Date(year + 1, 0, 1) - new Date(year, 0, 1)) / 86400000);
+    }
+
+    function daysInMonth(year, month) {
+      return new Date(year, month + 1, 0).getDate();
+    }
+
+    function makeId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+
+      return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function loadHabits() {
+      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (!saved) return defaultHabits;
+
+      try {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : defaultHabits;
+      } catch {
+        return defaultHabits;
+      }
+    }
+
+    function saveHabits() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.habits));
+    }
+
+    function addHabit(name, category) {
+      const cleanName = name.trim();
+      if (!cleanName) return;
+
+      state.habits.push({
+        id: makeId(),
+        name: cleanName,
+        category,
+        completions: {}
+      });
+
+      saveHabits();
+      render();
+    }
+
+    function toggleHabit(id, dateKey = todayKey) {
+      const habit = state.habits.find((item) => item.id === id);
+      if (!habit) return;
+
+      habit.completions[dateKey] = !habit.completions[dateKey];
+      saveHabits();
+      render();
+    }
+
+    function deleteHabit(id) {
+      state.habits = state.habits.filter((habit) => habit.id !== id);
+      saveHabits();
+      render();
+    }
+
+    function resetToday() {
+      state.habits.forEach((habit) => {
+        habit.completions[todayKey] = false;
+      });
+      saveHabits();
+      render();
+    }
+
+    function completedCountForDate(dateKey) {
+      return state.habits.filter((habit) => habit.completions[dateKey]).length;
+    }
+
+    function completionRatioForDate(dateKey) {
+      return state.habits.length ? completedCountForDate(dateKey) / state.habits.length : 0;
+    }
+
+    function getIntensity(ratio) {
+      if (ratio <= 0) return 0;
+      if (ratio < 0.25) return 1;
+      if (ratio < 0.5) return 2;
+      if (ratio < 1) return 3;
+      return 4;
+    }
+
+    function getYearStats(year) {
+      const totalHabits = state.habits.length;
+      const start = new Date(year, 0, 1);
+      const limit = year === today.getFullYear() ? today : new Date(year, 11, 31);
+      const totalDays = year > today.getFullYear() ? 0 : Math.round((limit - start) / 86400000) + 1;
+      const monthStats = monthNames.map((name, month) => ({
+        name,
+        month,
+        checkins: 0,
+        possible: 0,
+        percentage: 0
+      }));
+
+      let checkins = 0;
+      let possible = 0;
+      let perfect = 0;
+
+      for (let index = 0; index < totalDays; index += 1) {
+        const date = addDays(start, index);
+        const key = getLocalDateKey(date);
+        const done = completedCountForDate(key);
+        const month = date.getMonth();
+
+        checkins += done;
+        possible += totalHabits;
+        monthStats[month].checkins += done;
+        monthStats[month].possible += totalHabits;
+
+        if (totalHabits && done === totalHabits) {
+          perfect += 1;
+        }
+      }
+
+      monthStats.forEach((item) => {
+        item.percentage = item.possible ? Math.round((item.checkins / item.possible) * 100) : 0;
+      });
+
+      const best = monthStats.reduce((winner, item) => {
+        if (!winner || item.percentage > winner.percentage) return item;
+        return winner;
+      }, null);
+
+      return {
+        checkins,
+        possible,
+        perfect,
+        monthStats,
+        percentage: possible ? Math.round((checkins / possible) * 100) : 0,
+        best
+      };
+    }
+
+    function getCurrentStreak() {
+      if (!state.habits.length) return 0;
+
+      let streak = 0;
+      let cursor = parseDateKey(todayKey);
+
+      while (true) {
+        const key = getLocalDateKey(cursor);
+        if (completedCountForDate(key) !== state.habits.length) break;
+        streak += 1;
+        cursor = addDays(cursor, -1);
+      }
+
+      return streak;
+    }
+
+    function isPerfectDate(dateKey) {
+      return Boolean(state.habits.length) && completedCountForDate(dateKey) === state.habits.length;
+    }
+
+    function getBestStreak() {
+      if (!state.habits.length) return 0;
+
+      const trackedYears = new Set([today.getFullYear()]);
+      state.habits.forEach((habit) => {
+        Object.keys(habit.completions).forEach((key) => {
+          trackedYears.add(parseDateKey(key).getFullYear());
+        });
+      });
+
+      const firstYear = Math.min(...trackedYears);
+      let cursor = new Date(firstYear, 0, 1);
+      let current = 0;
+      let best = 0;
+
+      while (cursor <= today) {
+        const key = getLocalDateKey(cursor);
+        if (isPerfectDate(key)) {
+          current += 1;
+          best = Math.max(best, current);
+        } else {
+          current = 0;
+        }
+        cursor = addDays(cursor, 1);
+      }
+
+      return best;
+    }
+
+    function getNextMilestone(streak) {
+      const milestones = [3, 7, 14, 30, 60, 100, 180, 365];
+      return milestones.find((target) => target > streak) || streak + 100;
+    }
+
+    function getPreviousMilestone(streak) {
+      const milestones = [0, 3, 7, 14, 30, 60, 100, 180, 365];
+      return milestones.filter((target) => target <= streak).pop() || 0;
+    }
+
+    function renderStreakSpotlight(currentStreak, todayPercentage) {
+      const best = getBestStreak();
+      const next = getNextMilestone(currentStreak);
+      const previous = getPreviousMilestone(currentStreak);
+      const milestoneRange = Math.max(1, next - previous);
+      const milestoneProgress = Math.min(100, Math.round(((currentStreak - previous) / milestoneRange) * 100));
+      const ringDegrees = Math.round((milestoneProgress / 100) * 360);
+
+      streakHeroCount.textContent = currentStreak;
+      bestStreak.textContent = best;
+      nextMilestone.textContent = next;
+      daysToMilestone.textContent = Math.max(0, next - currentStreak);
+      streakRing.style.background = `conic-gradient(var(--green) 0deg, var(--green) ${ringDegrees}deg, #e1e9ef ${ringDegrees}deg)`;
+
+      if (!state.habits.length) {
+        streakHeadline.textContent = "Add habits to start";
+        streakMessage.textContent = "Your daily streak begins after your first full-completion day.";
+      } else if (currentStreak > 0) {
+        streakHeadline.textContent = `${currentStreak} day streak active`;
+        streakMessage.textContent = `${next - currentStreak} full days until your ${next}-day milestone.`;
+      } else if (todayPercentage > 0) {
+        streakHeadline.textContent = "Today is in motion";
+        streakMessage.textContent = "Finish every active habit today to start a new streak.";
+      } else {
+        streakHeadline.textContent = "Build your chain";
+        streakMessage.textContent = "Complete every active habit today to start your streak.";
+      }
+
+      renderStreakPath();
+    }
+
+    function renderStreakPath() {
+      streakPath.innerHTML = "";
+
+      for (let offset = 13; offset >= 0; offset -= 1) {
+        const date = addDays(today, -offset);
+        const key = getLocalDateKey(date);
+        const done = completedCountForDate(key);
+        const total = state.habits.length;
+        const day = document.createElement("div");
+        const dot = document.createElement("span");
+        const label = document.createElement("span");
+
+        day.className = "streak-day";
+        dot.className = "streak-dot";
+        label.textContent = new Intl.DateTimeFormat("en-IN", { weekday: "short" }).format(date).slice(0, 1);
+
+        if (total && done === total) {
+          dot.classList.add("complete");
+        } else if (done > 0) {
+          dot.classList.add("partial");
+        }
+
+        if (key === todayKey) {
+          dot.classList.add("today");
+        }
+
+        dot.title = `${formatReadableDate(key)}: ${done} of ${total} habits`;
+        day.append(dot, label);
+        streakPath.append(day);
+      }
+    }
+
+    function renderYearOptions() {
+      const years = new Set([today.getFullYear(), state.selectedYear]);
+
+      state.habits.forEach((habit) => {
+        Object.keys(habit.completions).forEach((key) => {
+          years.add(parseDateKey(key).getFullYear());
+        });
+      });
+
+      yearSelect.innerHTML = "";
+      [...years].sort((a, b) => b - a).forEach((year) => {
+        const option = document.createElement("option");
+        option.value = String(year);
+        option.textContent = String(year);
+        option.selected = year === state.selectedYear;
+        yearSelect.append(option);
+      });
+    }
+
+    function renderToday() {
+      const total = state.habits.length;
+      const done = completedCountForDate(todayKey);
+      const percentage = total ? Math.round((done / total) * 100) : 0;
+
+      doneCount.textContent = done;
+      totalCount.textContent = total;
+      progressCount.textContent = `${percentage}%`;
+      progressBar.style.width = `${percentage}%`;
+      todaySubtext.textContent = total ? `${total - done} habits remaining` : "Add your first habit";
+      const currentStreak = getCurrentStreak();
+      dailyStreak.textContent = currentStreak;
+      renderStreakSpotlight(currentStreak, percentage);
+
+      habitList.innerHTML = "";
+
+      if (!total) {
+        habitList.innerHTML = `
+          <div class="empty">
+            <strong>No habits yet</strong>
+            Add your first habit from the panel.
+          </div>
+        `;
+        return;
+      }
+
+      state.habits.forEach((habit) => {
+        habitList.append(createHabitRow(habit, todayKey, true));
+      });
+    }
+
+    function createHabitRow(habit, dateKey, includeDelete) {
+      const isDone = Boolean(habit.completions[dateKey]);
+      const item = document.createElement("article");
+      item.className = `habit${isDone ? " done" : ""}`;
+
+      const check = document.createElement("button");
+      check.className = "check";
+      check.type = "button";
+      check.title = isDone ? "Mark not done" : "Mark done";
+      check.textContent = "✓";
+      check.addEventListener("click", () => toggleHabit(habit.id, dateKey));
+
+      const info = document.createElement("div");
+      info.className = "habit-info";
+      info.innerHTML = `<h2></h2><p></p>`;
+      info.querySelector("h2").textContent = habit.name;
+      info.querySelector("p").textContent = habit.category;
+
+      item.append(check, info);
+
+      if (includeDelete) {
+        const actions = document.createElement("div");
+        actions.className = "habit-actions";
+
+        const remove = document.createElement("button");
+        remove.className = "icon-btn delete";
+        remove.type = "button";
+        remove.title = "Delete habit";
+        remove.textContent = "×";
+        remove.addEventListener("click", () => deleteHabit(habit.id));
+
+        actions.append(remove);
+        item.append(actions);
+      }
+
+      return item;
+    }
+
+    function renderDashboard() {
+      renderYearOptions();
+
+      const stats = getYearStats(state.selectedYear);
+      yearCompletion.textContent = `${stats.percentage}%`;
+      yearCompletionSubtext.textContent = stats.possible ? `Out of ${stats.possible} possible check-ins` : "Add habits to start measuring";
+      yearCheckins.textContent = stats.checkins;
+      yearCheckinsSubtext.textContent = stats.possible ? `${stats.possible - stats.checkins} remaining so far` : "Completed habit actions";
+      perfectDays.textContent = stats.perfect;
+
+      if (stats.best && stats.best.percentage > 0) {
+        bestMonth.textContent = stats.best.name;
+        bestMonthSubtext.textContent = `${stats.best.percentage}% completed`;
+      } else {
+        bestMonth.textContent = "--";
+        bestMonthSubtext.textContent = "No data yet";
+      }
+
+      renderMonthChart(stats.monthStats);
+      renderYearCalendar();
+      renderSelectedDate();
+    }
+
+    function renderMonthChart(monthStats) {
+      monthChart.innerHTML = "";
+
+      monthStats.forEach((item) => {
+        const wrap = document.createElement("div");
+        wrap.className = "month-bar-wrap";
+        wrap.title = `${item.name}: ${item.percentage}%`;
+
+        const bar = document.createElement("div");
+        bar.className = "month-bar";
+        bar.style.height = `${Math.max(4, item.percentage)}%`;
+
+        const label = document.createElement("span");
+        label.textContent = item.name;
+
+        wrap.append(bar, label);
+        monthChart.append(wrap);
+      });
+    }
+
+    function renderYearCalendar() {
+      const year = state.selectedYear;
+      const firstDay = new Date(year, 0, 1);
+      const offset = firstDay.getDay();
+      const totalDays = daysInYear(year);
+
+      calendarMonths.innerHTML = "";
+      monthNames.forEach((name, month) => {
+        const monthStart = new Date(year, month, 1);
+        const column = Math.floor((offset + Math.round((monthStart - firstDay) / 86400000)) / 7) + 1;
+        const label = document.createElement("span");
+        label.textContent = name;
+        label.style.gridColumn = `${column} / span 4`;
+        calendarMonths.append(label);
+      });
+
+      yearCalendar.innerHTML = "";
+
+      ["S", "M", "T", "W", "T", "F", "S"].forEach((day) => {
+        const label = document.createElement("div");
+        label.className = "weekday-label";
+        label.textContent = day;
+        yearCalendar.append(label);
+      });
+
+      for (let blank = 0; blank < offset; blank += 1) {
+        const spacer = document.createElement("span");
+        yearCalendar.append(spacer);
+      }
+
+      for (let index = 0; index < totalDays; index += 1) {
+        const date = addDays(firstDay, index);
+        const key = getLocalDateKey(date);
+        const ratio = completionRatioForDate(key);
+        const button = document.createElement("button");
+        button.className = `day-cell level-${getIntensity(ratio)}`;
+        button.type = "button";
+        button.title = `${formatReadableDate(key)}: ${completedCountForDate(key)} of ${state.habits.length} habits`;
+
+        if (key === state.selectedDateKey) button.classList.add("selected");
+        if (key === todayKey) button.classList.add("today");
+        if (date > today) button.classList.add("future");
+
+        button.addEventListener("click", () => {
+          state.selectedDateKey = key;
+          state.selectedYear = date.getFullYear();
+          render();
+        });
+
+        yearCalendar.append(button);
+      }
+    }
+
+    function renderSelectedDate() {
+      const selectedDate = parseDateKey(state.selectedDateKey);
+      const selectedDone = completedCountForDate(state.selectedDateKey);
+      const selectedTotal = state.habits.length;
+      const selectedPercent = selectedTotal ? Math.round((selectedDone / selectedTotal) * 100) : 0;
+
+      selectedDateTitle.textContent = formatReadableDate(state.selectedDateKey);
+      selectedDateSummary.textContent = selectedTotal
+        ? `${selectedDone} of ${selectedTotal} habits completed (${selectedPercent}%).`
+        : "Add a habit to start tracking this date.";
+
+      selectedHabitList.innerHTML = "";
+
+      if (selectedDate.getFullYear() !== state.selectedYear) {
+        state.selectedDateKey = `${state.selectedYear}-01-01`;
+        render();
+        return;
+      }
+
+      if (!selectedTotal) {
+        selectedHabitList.innerHTML = `
+          <div class="empty">
+            <strong>No habits yet</strong>
+            Add a habit first.
+          </div>
+        `;
+        return;
+      }
+
+      state.habits.forEach((habit) => {
+        selectedHabitList.append(createHabitRow(habit, state.selectedDateKey, false));
+      });
+    }
+
+    function formatReadableDate(key) {
+      return new Intl.DateTimeFormat("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      }).format(parseDateKey(key));
+    }
+
+    function render() {
+      renderToday();
+      renderDashboard();
+    }
+
+    habitForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      addHabit(habitName.value, habitCategory.value);
+      habitName.value = "";
+      habitName.focus();
+    });
+
+    document.querySelector("#resetDay").addEventListener("click", resetToday);
+
+    yearSelect.addEventListener("change", () => {
+      state.selectedYear = Number(yearSelect.value);
+      const selectedDate = parseDateKey(state.selectedDateKey);
+
+      if (selectedDate.getFullYear() !== state.selectedYear) {
+        const fallbackDate = state.selectedYear === today.getFullYear() ? todayKey : `${state.selectedYear}-01-01`;
+        state.selectedDateKey = fallbackDate;
+      }
+
+      render();
+    });
+
+    document.querySelectorAll(".chip").forEach((button) => {
+      button.addEventListener("click", () => {
+        addHabit(button.dataset.name, button.dataset.category);
+      });
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
